@@ -107,6 +107,97 @@
             overflow-y: auto;
         }
 
+        #cscan-demo, #orion-demo { background: #090f19; }
+
+        /* Keep the full command in the layout while its typed copy is visible. */
+        #cscan-command[data-typed] { color: transparent; }
+        #cscan-command[data-typed]::after {
+            content: attr(data-typed) "▋";
+            position: absolute;
+            inset: 0;
+            color: #e5e7eb;
+        }
+
+        .scan-preview::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 70% 30%, #4ade80, transparent 62%),
+                radial-gradient(ellipse at 10% 85%, #16a36c, transparent 60%),
+                #062e26;
+        }
+
+        .scan-preview svg { opacity: .28; }
+
+        [data-stage="typing"] .scan-preview::before,
+        [data-stage="typing"] .scan-preview svg,
+        [data-stage] .scan-value > *,
+        [data-stage] #cscan-json { visibility: hidden; }
+
+        [data-stage="scanning"] .scan-preview::before { animation: tick-up .3s ease-out; }
+
+        [data-stage="scanning"] .scan-preview::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 0;
+            height: 4px;
+            background: white;
+            transform-origin: left;
+            animation: scan-progress 1.2s linear;
+        }
+
+        @keyframes scan-progress { from { transform: scaleX(0); } }
+
+        [data-stage] .scan-value,
+        [data-stage] .scan-lines span,
+        [data-stage] #orion-results button::after,
+        .orion-features .pending > *::after {
+            border-radius: 4px;
+            background: linear-gradient(100deg, #273447 30%, #3c5066 50%, #273447 70%) 100% 0 / 250% 100%;
+            animation: shimmer 1.4s linear infinite;
+        }
+
+        @keyframes shimmer { to { background-position: -65% 0; } }
+
+        [data-stage] .scan-lines { display: grid; }
+
+        .orion-pin {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            width: 28px;
+            height: 28px;
+            border: 2px solid white;
+            border-radius: 50%;
+            background: #475569;
+            box-shadow: 0 1px 4px #0005;
+            font-weight: bold;
+        }
+
+        #orion-demo button[data-site]:is(:hover, [aria-pressed="true"]) {
+            background: #2563eb;
+            color: white;
+        }
+
+        [data-stage] #orion-results,
+        [data-stage] .orion-pin,
+        .orion-features .pending { visibility: hidden; }
+
+        [data-stage] #orion-results button,
+        .orion-features .pending > * { position: relative; }
+
+        [data-stage] #orion-results button::after,
+        .orion-features .pending > *::after {
+            content: "";
+            position: absolute;
+            inset: 2px 0;
+            visibility: visible;
+        }
+
+        [data-stage="upload"] #orion-video { opacity: .45; }
+        #orion-label:empty { display: none; }
+        .orion-features .current { color: #a5f3fc; }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(2px); }
             to { opacity: 1; transform: translateY(0); }
@@ -236,23 +327,69 @@
             <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-4">
                 CSCAN is an offline-first, AI-powered scanning system built to detect and flag suspected CSAM in both images and videos - before it reaches your users, your infrastructure, or your compliance boundary.
             </p>
-            <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-6">
+            <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-4">
                 Designed for easy integration into any upload or ingestion pipeline, CSCAN supports transactional or batch processing, leverages parallel execution for speed, and provides reliable, resumable analysis at scale - all with minimal latency and zero cloud dependencies.
+            </p>
+            <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-6">
+                CSCAN and <a href="#deepcrawl" class="text-red-400 underline underline-offset-2 hover:text-red-300">Deep Crawl</a> can run in our <span class="text-green-400">trusted execution environment (TEE)</span>. Even on shared infrastructure, hardware isolation helps prevent host administrators and other applications from reading or altering sensitive content during analysis. Hardware attestation lets teams verify which code produced each result. Teams can release only approved findings so reviewers can triage cases without handling the original files.
             </p>
             <a href="#contact" class="pt-mono text-sm border border-gray-600 text-gray-300 px-5 py-2.5 rounded-md hover:border-white hover:text-white transition">Learn More →</a>
         </div>
 
-        <div class="lg:w-7/12 w-full">
-            <div class="win">
+        <div class="lg:w-7/12 w-full min-w-0">
+            <div id="cscan-demo" class="win">
                 <div class="win-bar">
                     <div class="dot dot-r"></div>
                     <div class="dot dot-y"></div>
                     <div class="dot dot-g"></div>
-                    <span class="win-bar-title">~/</span>
+                    <span class="ml-2.5 pt-mono text-xs text-gray-300">~/cscan</span>
                 </div>
-                <div class="term-body" style="min-height: 260px;">
-                    <div class="mb-1"><span class="text-green-400">$</span> <span class="text-gray-200">curl -F "file=@./evidence/image.jpg" https://cscan.artemiswatch.org/analyze</span></div>
-                    <pre class="text-gray-200 text-xs leading-relaxed whitespace-pre-wrap mt-2">{
+                <div class="term-body">
+                    <div class="flex gap-2 text-gray-200">
+                        <span class="text-green-400">$</span>
+                        <span id="cscan-command" class="relative flex-1 [overflow-wrap:anywhere]">curl -F "file=@./evidence/image.jpg" https://cscan.artemiswatch.org/analyze</span>
+                    </div>
+
+                    <div class="my-4 grid grid-cols-[36%_1fr] gap-4 rounded-lg border border-gray-700 bg-gray-900 p-3 max-[480px]:grid-cols-1">
+                        <div class="scan-preview relative overflow-hidden rounded-md bg-gray-800 min-h-[140px]" aria-hidden="true">
+                            <svg class="absolute w-full h-full">
+                                <filter id="scan-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" /></filter>
+                                <rect width="100%" height="100%" filter="url(#scan-grain)" />
+                            </svg>
+                        </div>
+                        <div class="flex flex-col justify-center">
+                            <div class="flex items-center justify-between gap-2 border-b border-gray-700 pb-2.5 mb-2.5">
+                                <span class="text-sm text-white">image.jpg</span>
+                                <span id="cscan-status" role="status" class="rounded bg-amber-400/10 px-2 py-0.5 text-amber-300">Flagged</span>
+                            </div>
+                            <dl class="grid grid-cols-[1fr_auto] items-center gap-y-2 gap-x-2 text-gray-400">
+                                <dt>Classification</dt>
+                                <dd class="scan-value text-right"><span class="text-gray-100">Minor</span></dd>
+                                <dt>Explicit</dt>
+                                <dd class="scan-value text-right"><span class="text-red-400">Yes</span></dd>
+                                <dt class="flex items-center gap-3">Confidence
+                                    <span class="scan-value flex-1"><span class="block h-1.5 rounded bg-gray-700"><span class="block h-full w-[98%] rounded bg-amber-300"></span></span></span>
+                                </dt>
+                                <dd class="scan-value text-right"><span class="text-amber-300">98%</span></dd>
+                                <dt>Processing time</dt>
+                                <dd class="scan-value text-right"><span class="text-cyan-300">143 ms</span></dd>
+                            </dl>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-2 mb-2">
+                        <span class="text-gray-300"><span class="text-green-400">{ }</span> Raw JSON</span>
+                        <span class="scan-value"><span class="text-green-400">200 OK</span></span>
+                    </div>
+                    <div class="relative">
+                        <div aria-hidden="true" class="scan-lines absolute inset-0 hidden gap-3 py-2">
+                            <span class="w-2/5"></span><span class="w-1/3"></span><span class="w-1/2"></span>
+                            <span class="w-3/4"></span><span class="w-2/3"></span><span class="w-1/4"></span>
+                            <span class="hidden md:block w-3/5"></span><span class="hidden md:block w-1/2"></span>
+                            <span class="hidden md:block w-1/4"></span><span class="hidden md:block w-1/3"></span>
+                            <span class="hidden md:block w-2/5"></span><span class="hidden md:block w-1/4"></span>
+                        </div>
+                        <pre id="cscan-json" tabindex="0" aria-label="Raw JSON response" class="text-gray-200 text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] h-[8lh] md:h-auto overflow-y-auto">{
   <span class="text-gray-300">"classification"</span>: <span class="text-yellow-300">"minor"</span>,
   <span class="text-gray-300">"explicit"</span>:        <span class="text-red-400">true</span>,
   <span class="text-gray-300">"confidence"</span>:     <span class="text-yellow-300">0.98</span>,
@@ -269,6 +406,7 @@
   ],
   <span class="text-gray-300">"processing_ms"</span>:  <span class="text-cyan-300">143</span>
 }</pre>
+                    </div>
                 </div>
             </div>
         </div>
@@ -289,8 +427,11 @@
             <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-4">
                 Deep Crawl continuously scans darknet (TOR) and clearnet websites for indicators of CSAM and other abuse-related content distribution. By mapping website hosting patterns, coding heuristics, and distribution methods, Deep Crawl identifies and flags the domain, collecting metadata to help investigators understand how content is being shared and who may be behind it over periods of time.
             </p>
-            <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-6">
+            <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-4">
                 By understanding the infrastructure and methods used to distribute abuse-related content, platforms can proactively block harmful domains before they reach users, and investigators can identify perpetrators and victims more quickly.
+            </p>
+            <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-6">
+                A trusted execution environment (TEE) helps shield crawled content from server administrators during analysis.
             </p>
             <a href="#contact" class="pt-mono text-sm border border-gray-600 text-gray-300 px-5 py-2.5 rounded-md hover:border-white hover:text-white transition">Learn More →</a>
         </div>
@@ -399,29 +540,68 @@
     <div class="max-w-6xl mx-auto flex flex-col lg:flex-row items-start gap-12 lg:gap-16">
 
         <div class="lg:w-5/12">
-            <p class="pt-mono text-xs text-cyan-400 uppercase tracking-widest mb-4">Multi-layer geolocation analysis</p>
+            <p class="pt-mono text-xs text-cyan-400 uppercase tracking-widest mb-4">Landmark-based geolocation</p>
             <h2 class="didot text-3xl md:text-4xl font-normal mb-5 leading-snug flex items-center justify-between gap-4">
                 <span>Orion</span>
                 <img src="/images/icons/cyan.webp" alt="" class="h-10 md:h-12 w-auto shrink-0" />
             </h2>
             <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-4">
-                Orion is an automated OSINT tool designed for investigators. Submit a photo or video and Orion extracts embedded metadata - GPS coordinates, device fingerprints, timestamps - and cross-references detected visual landmarks to pinpoint a location.
+                Upload a photo or video and Orion looks for recognizable landmarks, even when the file has no GPS data. A single storefront might match hundreds of locations. Four businesses sharing a parking lot narrow the search.
             </p>
             <p class="text-gray-300 text-sm md:text-base leading-relaxed mb-6">
-                Built to help child protection investigators identify where an image was taken and narrow down who may be in danger. All analysis runs locally with no data leaving your environment.
+                Orion uses MCP to query OpenStreetMap through Overpass, searching an entire country for places where those landmarks appear together. Investigators can explore every candidate on an interactive map and compare it with the original scene.
             </p>
             <a href="#contact" class="pt-mono text-sm border border-gray-600 text-gray-300 px-5 py-2.5 rounded-md hover:border-white hover:text-white transition">Learn More →</a>
         </div>
 
-        <div class="lg:w-7/12 w-full">
-            <div class="win">
+        <div class="lg:w-7/12 w-full min-w-0">
+            <div id="orion-demo" class="win pt-mono text-xs">
                 <div class="win-bar">
                     <div class="dot dot-r"></div>
                     <div class="dot dot-y"></div>
                     <div class="dot dot-g"></div>
-                    <span class="win-bar-title">~/</span>
+                    <span class="ml-2.5 text-gray-300">Orion demo</span>
                 </div>
-                <div id="orion-terminal" class="term-body" style="height: 340px; overflow-y: auto;">
+                <div class="p-4">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span class="text-gray-300">parking-lot.mp4</span>
+                        <span id="orion-status" role="status" class="text-cyan-300 text-right">2 candidates</span>
+                    </div>
+                    <div class="grid min-[560px]:grid-cols-2 gap-4">
+                        <div>
+                            <div class="relative">
+                                <video id="orion-video" class="w-full rounded-md" width="768" height="576" muted playsinline controls preload="metadata" poster="./images/orion-plaza.jpg" src="./images/orion-plaza.mp4" aria-label="First-person video turning across a parking lot from Vons to Carl’s Jr., Starbucks and ARCO"></video>
+                                <span id="orion-label" class="absolute bottom-2 left-2 rounded bg-black/75 text-white px-2 py-1" role="status"></span>
+                            </div>
+                            <div class="mt-3 mb-2 flex justify-between text-gray-400">
+                                <span>Detection</span><span>Confidence</span>
+                            </div>
+                            <dl class="orion-features space-y-2 text-gray-200">
+                                <div class="flex justify-between" data-at="0.45"><dt>Vons</dt><dd>99%</dd></div>
+                                <div class="flex justify-between" data-at="2.8"><dt>Carl’s Jr.</dt><dd>97%</dd></div>
+                                <div class="flex justify-between" data-at="5.4"><dt>Starbucks</dt><dd>95%</dd></div>
+                                <div class="flex justify-between" data-at="8.0"><dt>ARCO</dt><dd>92%</dd></div>
+                            </dl>
+                        </div>
+                        <div>
+                            <div role="group" aria-label="Sample locations near Los Angeles" class="relative rounded-md overflow-hidden">
+                                <img src="./images/orion-la.svg" width="640" height="410" class="w-full" alt="Los Angeles area map" />
+                                <button type="button" class="orion-pin left-[23.16%] top-[61.59%]" data-site="A" aria-pressed="true" aria-label="Candidate A">A</button>
+                                <button type="button" class="orion-pin left-[74.55%] top-[22.82%]" data-site="B" aria-pressed="false" aria-label="Candidate B">B</button>
+                            </div>
+                            <div class="mt-3 mb-1 text-gray-400">Sample GPS · Los Angeles, CA</div>
+                            <div id="orion-results" class="grid gap-1 text-gray-200">
+                                <button type="button" class="rounded px-2 py-1.5 text-left" data-site="A" aria-pressed="true">A &nbsp; 34.0106, -118.4118</button>
+                                <button type="button" class="rounded px-2 py-1.5 text-left" data-site="B" aria-pressed="false">B &nbsp; 34.1424, -118.0829</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 rounded-md border border-gray-800 bg-gray-900 p-3">
+                        <div class="flex justify-between gap-2 text-gray-400 mb-1">
+                            <span>MCP → Overpass</span><span>United States</span>
+                        </div>
+                        <p id="orion-summary" class="text-gray-200">Retail parking lot · 4 businesses within 500 m of each other</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -557,11 +737,73 @@
     </div>
 </footer>
 
+<template id="demo-replay">
+    <button type="button" class="flex ml-auto -my-2 py-2 items-center gap-1.5 pt-mono text-xs text-gray-300 enabled:hover:text-green-400 disabled:opacity-50 disabled:cursor-default">
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>
+        </svg>
+        Replay
+    </button>
+</template>
+
 <script>
 const mobileBtn = document.getElementById('mobile-menu-btn');
 const mobileMenu = document.getElementById('mobile-menu');
 mobileBtn.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
 mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+const demoDelay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function setupDemo(demo, reset, play) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const replay = document.getElementById('demo-replay').content.firstElementChild.cloneNode(true);
+    demo.querySelector('.win-bar').appendChild(replay);
+
+    async function run() {
+        replay.disabled = true;
+        await play();
+        delete demo.dataset.stage;
+        replay.disabled = false;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+        if (entry.intersectionRatio < 0.45) return;
+        observer.disconnect();
+        run();
+    }, { threshold: 0.45 });
+
+    reset();
+    replay.disabled = true;
+    replay.addEventListener('click', () => {
+        reset();
+        run();
+    });
+    observer.observe(demo);
+}
+
+(function () {
+    const demo = document.getElementById('cscan-demo');
+    const command = document.getElementById('cscan-command');
+    const status = document.getElementById('cscan-status');
+
+    setupDemo(demo, () => {
+        demo.dataset.stage = 'typing';
+        status.textContent = 'Ready';
+        command.dataset.typed = '';
+        document.getElementById('cscan-json').scrollTop = 0;
+    }, async () => {
+        for (const char of command.textContent) {
+            await demoDelay(24);
+            command.dataset.typed += char;
+        }
+        delete command.dataset.typed;
+        demo.dataset.stage = 'scanning';
+        status.textContent = 'Scanning…';
+        await demoDelay(1200);
+        status.textContent = 'Flagged';
+    });
+})();
 
 (function () {
     const currentYear = new Date().getFullYear();
@@ -666,91 +908,65 @@ mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => 
 })();
 
 (function () {
-    const term = document.getElementById('orion-terminal');
+    const demo = document.getElementById('orion-demo');
+    const status = document.getElementById('orion-status');
+    const video = document.getElementById('orion-video');
+    const label = document.getElementById('orion-label');
+    const summary = document.getElementById('orion-summary');
+    const classification = summary.textContent;
+    const detections = demo.querySelectorAll('[data-at]');
+    const sites = demo.querySelectorAll('[data-site]');
 
-    const sessions = [
-        {
-            file: 'evidence/photo_032.jpg',
-            device: 'Apple iPhone 12 Pro', os: 'iOS 17.1.2',
-            timestamp: '2024-11-03 16:42:09 UTC',
-            lat: '40.7831° N', lon: '73.9712° W', alt: '14m ASL',
-            lm1: 'Riverside Park, New York', c1: '0.93',
-            lm2: 'West 72nd St overpass', c2: '0.81',
-            location: 'New York, NY, United States',
-            report: '2024-11-03_case_0112.json'
-        },
-        {
-            file: 'case_2847/video_still_14.png',
-            device: 'Samsung Galaxy S22', os: 'Android 13',
-            timestamp: '2024-09-17 08:14:33 UTC',
-            lat: '51.5074° N', lon: '0.1278° W', alt: '11m ASL',
-            lm1: 'Victoria Embankment, London', c1: '0.96',
-            lm2: 'Hungerford Bridge', c2: '0.88',
-            location: 'London, England, United Kingdom',
-            report: '2024-09-17_case_0891.json'
-        },
-        {
-            file: 'uploads/IMG_4829.jpg',
-            device: 'Apple iPhone 14', os: 'iOS 16.6',
-            timestamp: '2024-12-01 11:22:47 UTC',
-            lat: '48.8566° N', lon: '2.3522° E', alt: '35m ASL',
-            lm1: 'Trocadéro Gardens, Paris', c1: '0.91',
-            lm2: 'Champ de Mars walkway', c2: '0.79',
-            location: 'Paris, Île-de-France, France',
-            report: '2024-12-01_case_1047.json'
-        },
-    ];
-
-    let idx = 0;
-    const delay = ms => new Promise(r => setTimeout(r, ms));
-
-    function addLine(html, cls = 'text-gray-300') {
-        const d = document.createElement('div');
-        d.className = cls + ' line-in';
-        d.innerHTML = html;
-        term.appendChild(d);
-        term.scrollTop = term.scrollHeight;
+    function showDetections(time) {
+        let caption = '';
+        detections.forEach(row => {
+            const elapsed = time - Number(row.dataset.at);
+            const current = elapsed >= 0 && elapsed < 1.45;
+            row.classList.toggle('pending', elapsed < 0);
+            row.classList.toggle('current', current);
+            if (current) caption = row.firstElementChild.textContent + ' · ' + row.lastElementChild.textContent;
+        });
+        if (label.textContent !== caption) label.textContent = caption;
     }
 
-    async function run() {
-        const s = sessions[idx % sessions.length];
-        idx++;
-        term.innerHTML = '';
+    video.addEventListener('timeupdate', () => {
+        if (demo.dataset.stage === 'detect') showDetections(video.currentTime);
+    });
 
-        addLine(`<span class="text-green-400">$</span> <span class="text-gray-200">orion analyze --input ./${s.file}</span>`);
-        await delay(700);
-        addLine(`<span class="text-gray-300">[*] Loading image... done</span>`);
-        await delay(600);
-        addLine(`<span class="text-gray-300">[*] Extracting EXIF metadata...</span>`);
-        await delay(900);
-        addLine(`<span class="text-gray-400">    Device:    ${s.device}</span>`);
-        await delay(150);
-        addLine(`<span class="text-gray-400">    OS:        ${s.os}</span>`);
-        await delay(150);
-        addLine(`<span class="text-gray-400">    Timestamp: ${s.timestamp}</span>`);
-        await delay(700);
-        addLine(`<span class="text-gray-300">[*] GPS data found</span>`);
-        await delay(350);
-        addLine(`<span class="text-gray-400">    Latitude:  <span class="blur-sensitive">${s.lat}</span></span>`);
-        await delay(120);
-        addLine(`<span class="text-gray-400">    Longitude: <span class="blur-sensitive">${s.lon}</span></span>`);
-        await delay(120);
-        addLine(`<span class="text-gray-400">    Altitude:  <span class="blur-sensitive">${s.alt}</span></span>`);
-        await delay(1000);
-        addLine(`<span class="text-gray-300">[*] Running landmark detection model...</span>`);
-        await delay(1600);
-        addLine(`<span class="text-green-400">[+] Match: <span class="blur-sensitive">${s.lm1}</span> (conf: ${s.c1})</span>`);
-        await delay(500);
-        addLine(`<span class="text-green-400">[+] Match: <span class="blur-sensitive">${s.lm2}</span> (conf: ${s.c2})</span>`);
-        await delay(800);
-        addLine(`<span class="text-cyan-400 font-bold">[+] Approximate location: <span class="blur-sensitive">${s.location}</span></span>`);
-        await delay(500);
-        addLine(`<span class="text-cyan-400">[+] Report saved → ./orion-output/${s.report}</span>`);
-        await delay(5500);
-        run();
+    function select(site) {
+        sites.forEach(button => button.setAttribute('aria-pressed', button.dataset.site === site));
     }
 
-    setTimeout(run, 400);
+    sites.forEach(button => button.addEventListener('click', () => select(button.dataset.site)));
+    setupDemo(demo, () => {
+        select('A');
+        video.controls = false;
+        video.pause();
+        video.currentTime = 0;
+        video.playbackRate = 1.6;
+        demo.dataset.stage = 'upload';
+        status.textContent = 'Ready';
+        summary.textContent = 'Find businesses that appear within 500 m of each other.';
+        showDetections(0);
+    }, async () => {
+        status.textContent = 'Uploading…';
+        await demoDelay(850);
+        demo.dataset.stage = 'detect';
+        status.textContent = 'Detecting…';
+        await new Promise(resolve => {
+            video.onended = video.onerror = resolve;
+            video.play().catch(() => {
+                video.controls = true;
+                resolve();
+            });
+        });
+        showDetections(Infinity);
+        summary.textContent = classification;
+        demo.dataset.stage = 'search';
+        status.textContent = 'Overpass search…';
+        await demoDelay(2200);
+        status.textContent = '2 candidates';
+    });
 })();
 
 (function () {
